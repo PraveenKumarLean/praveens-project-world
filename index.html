@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Praveen's Project World</title>
+    <!-- No logo yet (text title until it exists): favicon.ico is a transparent 16 px icon, a real file so no browser gets a 404
+         asking for it (Instruction 010). -->
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <style>
+      /* Colours from Documentation/LAYOUT_SPEC.md (sky, haze, mountains, grass). */
+      :root {
+        --sky-top: #78B8FF;
+        --sky-horizon: #A9D8FF;
+        --haze: #D6E8FF;
+        --mountain: #8FB5D9;
+        --grass: #7CCB4F;
+        --grass-shadow: #5FAE3F;
+        --garden: #6FCB3F;
+        --ink: #17324D;
+        --ink-soft: #3C5A78;
+      }
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--sky-horizon);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #game-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+        touch-action: none;
+      }
+
+      /* ---- Loading screen ---- */
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 24px 18vh;
+        box-sizing: border-box;
+        background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-horizon) 55%, var(--haze) 75%);
+        color: var(--ink);
+        text-align: center;
+        transition: opacity 0.6s ease;
+        z-index: 2;
+      }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #loading svg.hills {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 38vh;
+      }
+      #loading .content { position: relative; max-width: 860px; width: 100%; }
+      #loading h1 {
+        margin: 0 0 28px;
+        font-size: clamp(30px, 6.5vw, 60px);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+      }
+      #progress {
+        width: min(360px, 80%);
+        height: 10px;
+        margin: 0 auto;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.65);
+        overflow: hidden;
+      }
+      #progress-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 5px;
+        background: var(--grass);
+        transition: width 0.25s ease-out;
+      }
+      #status {
+        margin: 14px 0 0;
+        font-size: 15px;
+        color: var(--ink-soft);
+        min-height: 1.4em;
+      }
+      body[data-state="error"] #progress { display: none; }
+      body[data-state="error"] #status {
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--ink);
+        line-height: 1.45;
+      }
+
+      /* ---- Short notices from the engine (warnings) ---- */
+      #notice {
+        position: fixed;
+        left: 50%;
+        top: 16px;
+        transform: translateX(-50%);
+        max-width: min(520px, 90%);
+        z-index: 3;
+      }
+      #notice div {
+        margin-bottom: 8px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--ink);
+        font-size: 14px;
+        box-shadow: 0 2px 10px rgba(23, 50, 77, 0.18);
+      }
+    </style>
+  </head>
+  <body data-state="loading">
+    <canvas id="game-canvas" tabindex="-1"></canvas>
+
+    <div id="loading">
+      <svg class="hills" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#8FB5D9" opacity="0.55" d="M0 210 L140 120 L250 185 L390 90 L540 175 L660 110 L800 190 L950 100 L1080 170 L1200 125 L1200 400 L0 400 Z"/>
+        <path fill="#7CCB4F" d="M0 260 C 200 200, 380 205, 560 250 S 930 300, 1200 225 L1200 400 L0 400 Z"/>
+        <path fill="#6FCB3F" d="M0 330 C 260 280, 520 290, 760 330 S 1060 345, 1200 315 L1200 400 L0 400 Z"/>
+        <path fill="#5FAE3F" opacity="0.35" d="M0 372 C 300 352, 700 360, 1200 368 L1200 400 L0 400 Z"/>
+      </svg>
+      <div class="content">
+        <h1>Praveen's Project World</h1>
+        <div id="progress"><div id="progress-fill"></div></div>
+        <p id="status">Loading the world…</p>
+      </div>
+    </div>
+
+    <div id="notice" aria-live="polite"></div>
+
+    <script>
+      var canvas = document.getElementById("game-canvas");
+      var loading = document.getElementById("loading");
+      var progressFill = document.getElementById("progress-fill");
+      var statusText = document.getElementById("status");
+      var notice = document.getElementById("notice");
+
+      // Engine warnings appear for a few seconds at the top; errors replace the loading text.
+      function showBanner(message, type) {
+        if (type === "error") {
+          showError(message);
+          return;
+        }
+        var div = document.createElement("div");
+        div.textContent = message;
+        notice.appendChild(div);
+        setTimeout(function () { div.remove(); }, 6000);
+      }
+
+      function showError(message) {
+        document.body.dataset.state = "error";
+        loading.classList.remove("done");
+        statusText.textContent = "Sorry — the world couldn't load. " + message +
+          " Try reloading the page, or open it in a recent Chrome, Edge, Firefox or Safari on a computer.";
+      }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/b53b93bc345d9e78eb287d7c9b8aee84.data.unityweb",
+        frameworkUrl: buildUrl + "/c169d98ec9be1b77e8d978f37a1c19f2.framework.js.unityweb",
+        codeUrl: buildUrl + "/04ed8649eaa4d87715cbe4c843d2ac8d.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Praveen's Project World",
+        productVersion: "0.1.0",
+        showBanner: showBanner
+      };
+
+      // Draw at most 1.5 game pixels per CSS pixel (Instruction 011): sharper on Retina screens than 1, much cheaper than 2.
+      // With MSAA 4x and hard shadows an M1 Max holds 100+ fps even at 2. Override with ?dpr=1 or ?dpr=2.
+      var requestedRatio = parseFloat(new URLSearchParams(location.search).get("dpr"));
+      var maxPixelRatio = requestedRatio > 0 ? requestedRatio : 1.5;
+      config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/e2c9b2ce9a064b69edef91d6c1c7140a.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          // The loader reports 0–0.9 while downloading, then 0.9–1 while the engine starts.
+          progressFill.style.width = Math.round(100 * progress) + "%";
+          statusText.textContent = progress < 0.9 ? "Loading the world… " + Math.round(100 * progress / 0.9) + "%" : "Starting…";
+        }).then(function (instance) {
+          // For the browser tests (Tools/webgl_browser_test.mjs): SendMessage to the TestHooks object.
+          window.unityInstance = instance;
+          document.body.dataset.state = "ready";
+          document.body.dataset.readyMs = Math.round(performance.now());
+          loading.classList.add("done");
+          setTimeout(function () { loading.style.display = "none"; }, 700);
+          canvas.focus();
+        }).catch(function (message) {
+          showError(String(message));
+        });
+      };
+      script.onerror = function () {
+        showError("The game files were not found.");
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
