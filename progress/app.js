@@ -3,7 +3,7 @@
 const cfg=await (await fetch('config.json?v=ap1',{cache:'no-cache'})).json();
 const $=id=>document.getElementById(id);
 const node=(tag,txt,cls='')=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
-const label={waiting:'Waiting',ready:'Ready',running:'Running',waiting_quota:'Waiting for quota',interrupted:'Interrupted',review:'Gates passed · review',approved:'Approved',rejected:'Rejected',failed:'Failed',stopped:'Stopped',blocked:'Blocked'};
+const label={waiting:'Not queued',ready:'Ready',running:'Running',waiting_quota:'Waiting for quota',interrupted:'Interrupted',review:'Gates passed · review',approved:'Approved',rejected:'Rejected',failed:'Failed',stopped:'Stopped',blocked:'Blocked'};
 const cls={review:'done',approved:'done',running:'working',failed:'needs-fix',blocked:'blocked',rejected:'needs-fix',waiting_quota:'blocked',interrupted:'blocked',stopped:'blocked'};
 const names={claude:'Claude Code',codex:'Codex'};
 const STALE=10*60*1000;
