@@ -1,9 +1,17 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf9f5"><title>Project progress · Praveen’s Project World</title><link rel="stylesheet" href="style.css?v=ap1"></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf9f5"><title>Project progress · Praveen’s Project World</title><link rel="stylesheet" href="style.css?v=ap2"></head><body><main>
 <header><i aria-hidden="true">▲</i> Praveen’s Project World <a href="../">Open world ↗</a></header>
 <h1>Project progress</h1><div class="sub"><strong>Portfolio world · Autopilot</strong><span id="sync" role="status">Loading…</span></div>
 <p id="stale" class="stale" role="alert" hidden></p>
-<section aria-label="Live status"><h2>Live status</h2><p id="signal" role="status">Connecting…</p><div id="counts" class="chips"></div><small id="timing"></small></section>
+<section id="live" class="live" aria-label="Live activity" hidden>
+ <div class="livehead"><span id="pill" class="pill idle" role="status">IDLE</span>
+  <div class="liveinfo"><strong id="lv-task">No run yet</strong><small id="lv-meta"></small></div>
+  <span id="lv-age" class="age" title="Time since the last event">—</span></div>
+ <p id="lv-wait" class="wait" hidden></p>
+ <h2>Live activity <small id="lv-count"></small></h2>
+ <ol id="activity" class="activity"></ol>
+</section>
+<section aria-label="Live status"><h2>Live status</h2><p id="doing" class="doing" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="doing-text"></span></p><p id="signal" role="status">Connecting…</p><div id="counts" class="chips"></div><small id="timing"></small></section>
 <section><h2>Autopilot tasks</h2><div id="tasks"></div><small>Each task gets up to 3 attempts. A task passes only when every registered gate passes; the numbers come from the gates.</small></section>
 <section><h2>Project roadmap</h2><div id="phases"></div><details><summary>All plan tasks</summary><div id="plan"></div></details></section>
-<small class="foot">Read-only page, updated automatically by the Mac about once a minute. Control is on Telegram.</small>
-</main><script type="module" src="app.js?v=ap1"></script></body></html>
+<small class="foot" id="foot">Read-only page, updated automatically by the Mac. Control is on Telegram.</small>
+</main><script type="module" src="app.js?v=ap2"></script></body></html>
